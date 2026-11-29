@@ -71,4 +71,24 @@ class Manager:
             )
         for tenant in tenants_in_apartment ] 
     
-    
+    def get_debtors(self, apt_key: str, month: int, year:int) -> List[Tenant] | None:
+        if month < 1 or month > 12:
+            return None
+        if apt_key not in self.apartments:
+            return None
+
+        debtors = []
+
+        for tenant_key, tenant in self.tenants.items():
+            if tenant.apartment != apt_key:
+                continue
+
+            sum_transfers = 0
+            for transfer in self.transfers:
+                if transfer.tenant == tenant_key and transfer.settlement_month == month and transfer.settlement_year == year:
+                    sum_transfers += transfer.amount_pln
+
+            if sum_transfers < tenant.rent_pln:
+                debtors.append(tenant)
+
+        return debtors

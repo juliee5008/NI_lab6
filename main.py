@@ -1,6 +1,8 @@
 from src.manager import Manager
 from src.models import Parameters
 
+import sys
+
 
 def print_section_header(title: str):
     """Print a formatted section header"""
@@ -62,12 +64,42 @@ def display_tenants(manager):
                 month_year = f"{transfer.settlement_month}/{transfer.settlement_year}" if transfer.settlement_month and transfer.settlement_year else "N/A"
                 print(f"      • {format_currency(transfer.amount_pln):>15}  Date: {transfer.date}  Period: {month_year}")
 
+def display_settlement(manager: Manager, apt_key: str, year: int, month: int):
+    apt_sett = manager.get_settlement(apt_key, year, month)
+
+    if apt_sett is None:
+        print(f"Nie znaleziono mieszkania {apt_key}.")
+        return
+
+    print_section_header(f"SETTLEMENT: {apt_key} {month}/{year}")
+
+    print(f"\n   Settlement Key:  {apt_sett.key}")
+    print(f"   Total Due:       {format_currency(apt_sett.total_due_pln)}")
+    print(f"   Total Transfers: {format_currency(apt_sett.total_transfers_pln)}")
+    print(f"   Balance:         {format_currency(apt_sett.balance_pln)}")
+
+    tenats_setts = manager.create_tenants_settlements(apt_sett)
+    if tenats_setts:
+        print_subsection_header("Tenants Settlements")
+        for t_sett in tenats_setts:
+            print(f"      • {t_sett.tenant:<20} Due: {format_currency(t_sett.total_due_pln):>12}")
 
 if __name__ == '__main__':
     parameters = Parameters()
     manager = Manager(parameters)
 
-    display_apartments(manager)
-    display_tenants(manager)
-    
+    if len(sys.argv)==4:
+        try:
+            apt_key = sys.argv[1]
+            year = int(sys.argv[2])
+            month = int(sys.argv[3])
+            display_settlement(manager, apt_key, year, month)
+        except ValueError as e:
+            print(f"Błąd: {e}")
+    elif len(sys.argv)==1:
+        display_apartments(manager)
+        display_tenants(manager)
+    else:
+        print("Przykład: python main.py apart-polanka 2025 1")
+
     print(f"\n{'=' * 70}\n")
